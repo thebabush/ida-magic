@@ -37,6 +37,8 @@ marker = 3
 ida_nalt.get_root_filename()""",
         'reopen': "assert open_db('adder.i64') is adder",
         'same': '%%ida adder.i64\nmarker + 2',
+        'pseudocode': "%%ida adder\ndb.functions.get_pseudocode(db.functions.get_by_name('fixture_add'))",
+        'microcode': "%%ida adder\ndb.functions.get_microcode(db.functions.get_by_name('fixture_add')).raw_mba",
         'failure': "%%ida adder\nprint('before error')\nraise ValueError('bad input')",
         'separate': '%%ida scaler copy\nmarker',
         'cleanup': '%unload_ext ida_magic\nassert not adder.connected and not scaler.connected',
@@ -56,6 +58,12 @@ ida_nalt.get_root_filename()""",
     assert outputs['single'][-1].data['text/plain'] == '41'
     assert outputs['other'][-1].data['text/plain'] == "'scaler copy'"
     assert outputs['same'][-1].data['text/plain'] == '42'
+    pseudocode, microcode = outputs['pseudocode'][-1].data, outputs['microcode'][-1].data
+    assert '__fastcall fixture_add(' in pseudocode['text/plain']
+    assert '<span class="c32">return</span>' in pseudocode['text/html']
+    assert 'fixture_increment' in microcode['text/plain']
+    assert '<pre class="ida-magic">' in microcode['text/html']
+    assert '\x01' not in pseudocode['text/plain'] + microcode['text/plain']
     assert outputs['separate'][-1].data['text/plain'] == '3'
     assert (tmp_path / 'adder.i64').is_file()
     assert (tmp_path / 'scaler copy.i64').is_file()

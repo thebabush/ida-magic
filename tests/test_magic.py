@@ -1,5 +1,7 @@
 """Exercise the public extension with a real IPython shell and no IDA installation."""
 
+import ast
+import traceback
 from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import Mock, call
@@ -16,9 +18,40 @@ from ida_nexus import (
 from IPython.core.interactiveshell import InteractiveShell
 
 import ida_magic
-from ida_magic import IdaExecutionError, TargetError, close_all, open_db
+from ida_magic import IdaExecutionError, Listing, TargetError, close_all, open_db
 
 ANSWER = 42
+KEYWORD = 32
+ERROR_LINE = 3
+
+
+def _shown(expression: str) -> str:
+    """The cell IDA receives when a cell ends in this expression."""
+    return f'__ida_magic_show__(({expression}))'
+
+
+def _cells(handle: Mock) -> list[str]:
+    """The user's cells that reached IDA, without the helper sent ahead of them."""
+    return [sent.args[0] for sent in handle.execute_python.call_args_list if 'filename' not in sent.kwargs]
+
+
+def _evaluating(handle: Mock) -> dict[str, object]:
+    """Make the handle run cells in this process, the way ida-nexus runs them in IDA."""
+    namespace: dict[str, object] = {}
+
+    def execute(code: str, **_: object) -> dict[str, object]:
+        module = ast.parse(code.strip(), '<cell>')
+        value: object = None
+        if isinstance(last := module.body[-1], ast.Expr):
+            module.body.pop()
+            exec(compile(module, '<cell>', 'exec'), namespace)
+            value = eval(compile(ast.Expression(last.value), '<cell>', 'eval'), namespace)
+        else:
+            exec(compile(module, '<cell>', 'exec'), namespace)
+        return {'stdout': '', 'stderr': '', 'result': value}
+
+    handle.execute_python.side_effect = execute
+    return namespace
 
 
 def _instance(path: str, *, binary: bool = True) -> DatabaseInstance:
@@ -64,10 +97,7 @@ def test_open_registers_magic_and_keeps_the_lease(
     assert open_db('/work/sample.i64') is original
     duplicate.close.assert_called_once()
     assert shell.run_cell_magic('ida', 'sample', 'x + 2') == ANSWER
-    assert original.execute_python.call_args_list == [
-        call('x = 40\nx + 2', persist_globals=True),
-        call('x + 2', persist_globals=True),
-    ]
+    assert _cells(original) == [f'x = 40\n{_shown("x + 2")}', _shown('x + 2')]
     shell.run_line_magic('unload_ext', 'ida_magic')
     original.close.assert_called_once()
     assert shell.find_cell_magic('ida') is None
@@ -95,8 +125,8 @@ def test_discovery_attaches_to_the_exact_instance_once(
         assert shell.run_cell_magic('ida', target, 'x') == ANSWER
     assert shell.run_cell_magic('ida', 'other.i64', 'y') == ANSWER
     assert attach.call_args_list == [call(first), call(second)]
-    first_handle.execute_python.assert_called_with('x', persist_globals=True)
-    second_handle.execute_python.assert_called_once_with('y', persist_globals=True)
+    assert _cells(first_handle) == [_shown('x')] * 3
+    assert _cells(second_handle) == [_shown('y')]
     close_all()
     first_handle.close.assert_called_once()
     second_handle.close.assert_called_once()
@@ -118,7 +148,7 @@ def test_ambiguous_names_need_a_path(shell: InteractiveShell, monkeypatch: pytes
     handles[0].execute_python.assert_not_called()
     handles[1].connected = False
     assert shell.run_cell_magic('ida', '', 'z') == ANSWER
-    handles[0].execute_python.assert_called_once_with('z', persist_globals=True)
+    assert _cells(handles[0]) == [_shown('z')]
 
 
 def test_empty_or_unavailable_registry(shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -191,7 +221,7 @@ def test_selector_keeps_literal_braces(shell: InteractiveShell, monkeypatch: pyt
     shell.user_ns['sample'] = 'other'
     assert shell.run_cell_magic('ida', '/a/{sample}.i64', 'x') == ANSWER
     expanded.execute_python.assert_not_called()
-    literal.execute_python.assert_called_once_with('x', persist_globals=True)
+    assert _cells(literal) == [_shown('x')]
 
 
 def test_temporarily_unavailable_database_still_counts_for_ambiguity(
@@ -211,3 +241,52 @@ def test_temporarily_unavailable_database_still_counts_for_ambiguity(
     with pytest.raises(TargetError, match='unavailable'):
         shell.run_cell_magic('ida', '/a/dup', 'x')
     attach.assert_not_called()
+
+
+def test_pseudocode_is_displayed_in_ida_colors(shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch) -> None:
+    handle = _handle(_instance('/a/sample'))
+    lines = [[[KEYWORD, 'return'], [0, ' a < b;']], [[9, '}']]]
+    handle.execute_python.return_value = {
+        'stdout': '',
+        'stderr': '',
+        'result': {'__ida_magic__': 'listing', 'lines': lines},
+    }
+    monkeypatch.setattr(DatabaseHandle, 'open', Mock(return_value=handle))
+    open_db('/a/sample')
+    listing = shell.run_cell_magic('ida', '', 'cfunc')
+    assert listing == Listing((((KEYWORD, 'return'), (0, ' a < b;')), ((9, '}'),)))
+    assert str(listing) == 'return a < b;\n}'
+    assert shell.display_formatter is not None
+    shown, _ = shell.display_formatter.format(listing)
+    assert shown['text/plain'] == 'return a < b;\n}'
+    assert '<span class="c32">return</span> a &lt; b;\n<span class="c9">}</span></pre>' in shown['text/html']
+    assert '.ida-magic .c32' in shown['text/html']
+
+
+def test_wrapping_the_last_expression_keeps_the_cell_intact(
+    shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    handle = _handle(_instance('/a/sample'))
+    namespace = _evaluating(handle)
+    monkeypatch.setattr(DatabaseHandle, 'open', Mock(return_value=handle))
+    open_db('/a/sample')
+    assert shell.run_cell_magic('ida', '', 'x = 40\nx, 2') == (40, 2)
+    assert shell.run_cell_magic('ida', '', "\ny = 'é'; (y,\n x + 2)\n") == ('é', ANSWER)
+    with pytest.raises(ZeroDivisionError) as problem:
+        shell.run_cell_magic('ida', '', 'z = 0\n(\n 1 / z\n)')
+    assert traceback.extract_tb(problem.value.__traceback__)[-1].lineno == ERROR_LINE
+    # Another client of the lease may reset its namespace between two cells.
+    namespace.clear()
+    assert shell.run_cell_magic('ida', '', '40 + 2') == ANSWER
+
+
+def test_cells_without_a_last_expression_are_sent_as_written(
+    shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    handle = _handle(_instance('/a/sample'))
+    monkeypatch.setattr(DatabaseHandle, 'open', Mock(return_value=handle))
+    open_db('/a/sample')
+    cells = ['x = 1', 'def f(:\n    pass', 'for item in ():\n    item']
+    for cell in cells:
+        shell.run_cell_magic('ida', '', cell)
+    assert handle.execute_python.call_args_list == [call(cell, persist_globals=True) for cell in cells]

@@ -88,6 +88,22 @@ The notebook shows standard output, standard error and the last expression's
 value. Return values cross ida-nexus as JSON. If the code raises, the cell
 fails with the remote traceback and shows anything printed before the error.
 
+## Show pseudocode and microcode
+
+End a cell with a decompiled function or its microcode to see it in IDA's colors.
+
+```python
+%%ida
+db.functions.get_pseudocode(functions[0])
+```
+
+This works for IDA Domain pseudocode and microcode objects, and for the Hex-Rays
+`cfunc_t`, `mba_t`, `mblock_t` and `minsn_t` behind them. The cell returns a
+`Listing`. Jupyter renders it as colored HTML, a terminal shows plain text, and
+`str()` gives that text to your own code. The palette is fixed and approximates the
+default IDA theme, with a dark variant for dark notebooks. Each span carries its
+IDA color code as a CSS class, such as `c32` for keywords, so you can restyle it.
+
 ## Work with two databases
 
 Open the second file in an ordinary Python cell.

@@ -6,7 +6,8 @@ Needs a configured IDA installation. The notebook is executed in place, in a tem
 holds copies of the two fixture programs, so its outputs are committed alongside its source.
 The page needs no network: styles are inline and a content security policy blocks every request.
 Each code cell is labelled with where it ran, the notebook kernel or the database a `%%ida` cell selected.
-Tag a cell `pseudocode` to highlight its output as C, and a bare `%%ida` cell `db:<name>` to label its database.
+Pseudocode and microcode keep the colors the cell magic gave them.
+Tag a bare `%%ida` cell `db:<name>` to label its database.
 """
 
 import html
@@ -25,8 +26,6 @@ import nbformat
 from nbclient import NotebookClient
 from pygments import highlight
 from pygments.formatters.html import HtmlFormatter
-from pygments.lexer import Lexer
-from pygments.lexers.c_cpp import CLexer
 from pygments.lexers.python import PythonLexer
 
 HERE: Final = Path(__file__).parent
@@ -35,7 +34,6 @@ NOTEBOOK: Final = HERE / 'two-binaries.ipynb'
 PAGE: Final = HERE / 'two-binaries.html'
 PROGRAMS: Final = ('adder', 'scaler')
 MAGIC: Final = '%%ida'
-PSEUDOCODE_TAG: Final = 'pseudocode'
 DATABASE_TAG: Final = 'db:'
 ANSI: Final = re.compile(r'\x1b\[[0-9;]*m')
 FIRST_HEADING: Final = re.compile(r'<h1>(.*?)</h1>', re.DOTALL)
@@ -178,25 +176,24 @@ def _text(value: object) -> str:
     return ''.join(value) if isinstance(value, list) else str(value)
 
 
-def _highlight(code: str, lexer: Lexer) -> str:
-    return highlight(code, lexer, _formatter).rstrip('\n')
+def _highlight(code: str) -> str:
+    return highlight(code, PythonLexer(), _formatter).rstrip('\n')
 
 
 def _source(source: str) -> str:
     first, _, rest = source.partition('\n')
     if first.startswith(MAGIC):
-        return f'<span class="magic">{html.escape(first)}</span>\n{_highlight(rest, PythonLexer())}'
-    return _highlight(source, PythonLexer())
+        return f'<span class="magic">{html.escape(first)}</span>\n{_highlight(rest)}'
+    return _highlight(source)
 
 
-def _output(output: dict[str, object], *, pseudocode: bool) -> str:
+def _output(output: dict[str, object]) -> str:
     match output['output_type']:
         case 'stream':
             text = _text(output['text']).rstrip('\n')
             if output.get('name') == 'stderr':
                 return f'<pre class="output stderr">{html.escape(text)}</pre>'
-            body = _highlight(text, CLexer()) if pseudocode else html.escape(text)
-            return f'<pre class="output">{body}</pre>'
+            return f'<pre class="output">{html.escape(text)}</pre>'
         case 'error':
             lines = output.get('traceback')
             trace = ANSI.sub('', '\n'.join(str(line) for line in lines)) if isinstance(lines, list) else ''
@@ -208,6 +205,9 @@ def _output(output: dict[str, object], *, pseudocode: bool) -> str:
             if 'image/png' in data:
                 png = _text(data['image/png']).replace('\n', '')
                 return f'<div class="output"><img alt="" src="data:image/png;base64,{png}"></div>'
+            if 'text/html' in data:
+                # The notebook is our own, and only the cell magic's listings are HTML.
+                return f'<div class="output">{_text(data["text/html"])}</div>'
             return f'<pre class="output">{html.escape(_text(data.get("text/plain", "")))}</pre>'
 
 
@@ -217,9 +217,7 @@ def _code_cell(cell: dict[str, object], places: Places) -> str:
     tags = metadata.get('tags', []) if isinstance(metadata, dict) else []
     place = places.of(source, tags)
     outputs = cell.get('outputs')
-    rendered = ''.join(
-        _output(output, pseudocode=PSEUDOCODE_TAG in tags) for output in (outputs if isinstance(outputs, list) else [])
-    )
+    rendered = ''.join(_output(output) for output in (outputs if isinstance(outputs, list) else []))
     return (
         f'<section class="cell {place.css}"><header><span class="where">{html.escape(place.label)}</span></header>'
         f'<pre class="source">{_source(source)}</pre>{rendered}</section>'
