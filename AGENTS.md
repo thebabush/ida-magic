@@ -13,9 +13,9 @@ Every change must pass all of the above before it is done.
 ## Layout
 
 - `src/ida_magic/`: the package, one module. `tests/`: pytest tests.
-- `tests/fixtures/`: two tiny ELF programs with their C sources; rebuild with `tests/fixtures/build.sh`.
+- `tests/fixtures/`: two tiny ELF programs with their C sources. Rebuild them with `tests/fixtures/build.sh`.
   The `binaries` fixture in `tests/conftest.py` hands tests writable copies.
-- Tests marked `ida` need a configured IDA installation and are deselected by default; run them with
+- Tests marked `ida` need a configured IDA installation and are deselected by default. Run them with
   `uv run pytest -m ida`. Keep IDA inputs small: `open_db` waits for autoanalysis.
 - Keep this repo generic: no dependency on, or demo of, any particular analysis plugin.
 - `.ast-grep/rules/`: structural lints for invariants ruff and ty cannot express; each new rule gets a
