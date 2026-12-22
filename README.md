@@ -23,7 +23,7 @@ an ida-nexus `DatabaseHandle` and registers the magic.
 ```python
 from ida_magic import open_db
 
-sample = open_db('sample')
+first = open_db('first_binary')
 ```
 
 Use a new cell to inspect the first few functions. With one database open, you can
@@ -56,7 +56,7 @@ fails with the remote traceback and shows anything printed before the error.
 Open the second file in an ordinary Python cell.
 
 ```python
-reference = open_db('reference')
+second = open_db('second_binary')
 ```
 
 Select a database by binary name, IDB name or path. The whole line after
@@ -64,12 +64,12 @@ Select a database by binary name, IDB name or path. The whole line after
 collide, use an absolute path. An ambiguous cell fails before any code runs.
 
 ```python
-%%ida sample
+%%ida first_binary
 len(functions)
 ```
 
 ```python
-%%ida reference
+%%ida second_binary
 import ida_nalt
 ida_nalt.get_root_filename()
 ```
@@ -89,7 +89,7 @@ databases. Use `open_db` to start a new one.
 ```
 
 ```python
-%%ida sample.i64
+%%ida first_binary.i64
 hex(db.base_address)
 ```
 
@@ -99,7 +99,7 @@ can change the database, so review notebooks before running them.
 
 ## Close a session
 
-Use `sample.close(wait_for_database=True)` to release one handle. To release
+Use `first.close(wait_for_database=True)` to release one handle. To release
 all handles opened or attached by the extension, run an ordinary cell.
 
 ```python
