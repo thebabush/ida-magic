@@ -13,9 +13,9 @@ and each database keeps its own variables between cells.
 <img src="https://raw.githubusercontent.com/thebabush/ida-magic/assets/two-binaries.png" width="760"
      alt="Notebook cells running in two IDA databases, each showing decompiled pseudocode">
 
-This is part of [examples/two-binaries.ipynb](examples/two-binaries.ipynb), saved
+This is part of [examples/two-binaries.ipynb](https://github.com/thebabush/ida-magic/blob/main/examples/two-binaries.ipynb), saved
 after execution so GitHub shows every output. The same run is rendered as a
-single self-contained page in [examples/two-binaries.html](examples/two-binaries.html).
+single self-contained page in [examples/two-binaries.html](https://github.com/thebabush/ida-magic/blob/main/examples/two-binaries.html).
 Download it to read or print it offline.
 
 ## Install
@@ -177,4 +177,4 @@ through a trusted publisher bound to the `pypi` environment.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/thebabush/ida-magic/blob/main/LICENSE).
