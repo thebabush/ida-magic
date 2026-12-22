@@ -8,11 +8,35 @@ running in the notebook kernel.
 ## Install
 
 Use Python 3.12 or newer and a working ida-nexus setup. Opening a binary locally
-requires IDA Pro with IDALib configured. Install the extension in the environment
-your notebook kernel uses.
+requires IDA Pro with IDALib configured.
+
+The extension has to be importable by the kernel that runs your notebook, which
+can be a different environment from the one that runs Jupyter itself. To install
+into the kernel you are already using, run this in a notebook cell.
+
+```python
+%pip install git+https://github.com/thebabush/ida-magic.git
+```
+
+From a shell, install into the environment that provides the kernel.
 
 ```sh
 uv pip install git+https://github.com/thebabush/ida-magic.git
+```
+
+To check which environment a kernel uses, run `import sys; sys.executable` in a
+cell. If Jupyter does not list that environment, register it once.
+
+```sh
+uv pip install ipykernel
+python -m ipykernel install --user --name ida --display-name 'Python (IDA)'
+```
+
+To try it without installing anything permanently, let uv build a throwaway
+environment with JupyterLab and the extension.
+
+```sh
+uv run --with jupyterlab --with git+https://github.com/thebabush/ida-magic.git jupyter lab
 ```
 
 ## Run your first cells
