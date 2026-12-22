@@ -5,6 +5,19 @@ send it to an [ida-nexus](https://github.com/HexRaysSA/ida-nexus) database.
 The cell can use IDAPython and the IDA Domain `db` object. Ordinary cells keep
 running in the notebook kernel.
 
+## What it looks like
+
+One notebook, two binaries. Each `%%ida` cell names the database it runs in,
+and each database keeps its own variables between cells.
+
+<img src="https://raw.githubusercontent.com/thebabush/ida-magic/assets/two-binaries.png" width="760"
+     alt="Notebook cells running in two IDA databases, each showing decompiled pseudocode">
+
+This is part of [examples/two-binaries.ipynb](examples/two-binaries.ipynb), saved
+after execution so GitHub shows every output. The same run is rendered as a
+single self-contained page in [examples/two-binaries.html](examples/two-binaries.html);
+download it to read or print it offline.
+
 ## Install
 
 Use Python 3.12 or newer and a working ida-nexus setup. Opening a binary locally
@@ -152,6 +165,9 @@ uv run pytest -m ida
 Only the last command requires IDA. It starts a Jupyter kernel and opens the two
 small ELF programs from `tests/fixtures` in separate workers. Neither is executed.
 Rebuild them from their C sources with `tests/fixtures/build.sh`.
+
+To refresh the example after changing the extension, run `uv run examples/build.py`.
+It needs IDA too. It executes the notebook in place and renders the HTML page again.
 
 ## Release
 

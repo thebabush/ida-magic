@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>Two binaries, one notebook</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #fbfaf7; --ink: #1d1c1a; --muted: #6b6860; --rule: #dedbd2;
+  --code-bg: #f3f1ea; --out-bg: #ffffff; --mark: #fff1b8;
+  --kernel: #7a776e; --db0: #b4551d; --db1: #0f7a72; --db2: #6a4fb3;
+  --kw: #8a3b9c; --str: #3a7a1e; --com: #8a8679; --num: #a8480f; --fn: #1c5fae; --type: #0f7a72;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #17171a; --ink: #e7e5df; --muted: #9a978d; --rule: #34343a;
+    --code-bg: #1f1f24; --out-bg: #121214; --mark: #4a3f10;
+    --kernel: #8d8a80; --db0: #e58a4e; --db1: #4fc4b9; --db2: #a892ee;
+    --kw: #d08ae0; --str: #9bcf7a; --com: #7d7a70; --num: #f0a36b; --fn: #7fb4f5; --type: #4fc4b9;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 16px/1.6 var(--sans); text-rendering: optimizeLegibility;
+}
+main { max-width: 49rem; margin: 0 auto; padding: 3.5rem 1.5rem 5rem; }
+h1 { font-size: 2.1rem; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 1.2rem; text-wrap: balance; }
+h2 { font-size: 1.3rem; line-height: 1.25; letter-spacing: -0.01em; margin: 3rem 0 0.6rem; }
+h3 { font-size: 1.05rem; margin: 2rem 0 0.5rem; }
+p { margin: 0.7rem 0; max-width: 42rem; text-wrap: pretty; }
+a { color: var(--fn); }
+strong { font-weight: 650; }
+code, pre { font-family: var(--mono); font-variant-ligatures: none; }
+:not(pre) > code {
+  font-size: 0.87em; padding: 0.08em 0.32em; border-radius: 4px;
+  background: var(--code-bg); border: 1px solid var(--rule); white-space: nowrap;
+}
+h1 code, h2 code { font-size: 0.9em; }
+table { border-collapse: collapse; margin: 1rem 0; font-variant-numeric: tabular-nums; }
+th, td { padding: 0.3rem 0.9rem 0.3rem 0; text-align: left; border-bottom: 1px solid var(--rule); }
+
+.legend {
+  display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center;
+  margin: 1.6rem 0 0; padding: 0.7rem 0; border-block: 1px solid var(--rule);
+  font-size: 0.82rem; color: var(--muted);
+}
+.where { font: 600 0.72rem/1 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+.where::before {
+  content: ''; display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.45rem;
+  border-radius: 2px; background: var(--accent);
+}
+.kernel { --accent: var(--kernel); }
+.db0 { --accent: var(--db0); }
+.db1 { --accent: var(--db1); }
+.db2 { --accent: var(--db2); }
+
+.cell { margin: 1.1rem 0 1.5rem; border-left: 3px solid var(--accent); }
+.cell > header { padding: 0 0 0.4rem 0.9rem; }
+.cell pre {
+  margin: 0; padding: 0.7rem 0.9rem; overflow-x: auto;
+  font-size: 0.8rem; line-height: 1.5; tab-size: 4;
+}
+.source { background: var(--code-bg); }
+.output { background: var(--out-bg); border-top: 1px solid var(--rule); }
+.cell > .output:last-child, .cell > .source:last-child { border-radius: 0 0 6px 0; }
+.cell > header + .source { border-radius: 0 6px 0 0; }
+.stderr, .error { color: var(--db0); }
+.magic { color: var(--accent); font-weight: 600; }
+.output img { max-width: 100%; }
+
+.k, .kc, .kd, .kn, .kr, .ow { color: var(--kw); }
+.kt, .nc, .ne, .nb, .bp { color: var(--type); }
+.nf, .fm, .nd { color: var(--fn); }
+.s, .s1, .s2, .sa, .sb, .sc, .sd, .se, .sh, .si, .sx, .sr, .ss, .dl { color: var(--str); }
+.c, .c1, .cm, .ch, .cs, .cp, .cpf { color: var(--com); font-style: italic; }
+.m, .mi, .mf, .mh, .mo, .mb, .il { color: var(--num); }
+
+@page { size: A4; margin: 17mm 16mm 18mm; }
+@media print {
+  :root {
+    color-scheme: light;
+    --paper: #fff; --ink: #111; --muted: #555; --rule: #cfccc4;
+    --code-bg: #f4f2ec; --out-bg: #fff; --mark: #fff1b8;
+    --kernel: #7a776e; --db0: #b4551d; --db1: #0f7a72; --db2: #6a4fb3;
+    --kw: #8a3b9c; --str: #3a7a1e; --com: #77736a; --num: #a8480f; --fn: #1c5fae; --type: #0f7a72;
+  }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-size: 10.5pt; line-height: 1.5; }
+  main { max-width: none; padding: 0; }
+  h1 { font-size: 22pt; }
+  h2 { font-size: 13.5pt; margin-top: 20pt; }
+  h1, h2, h3, .prose, .cell > header { break-after: avoid; }
+  .cell { break-inside: avoid; margin: 8pt 0 12pt; }
+  .cell pre { font-size: 7.9pt; line-height: 1.45; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .output { border: 1px solid var(--rule); border-left: 0; }
+  p { orphans: 3; widows: 3; max-width: none; }
+  a { color: inherit; text-decoration: none; }
+}
+</style>
+</head>
+<body>
+<main>
+<div class="prose"><h1>Two binaries, one notebook</h1>
+<p><code>ida_magic</code> adds one cell magic to Jupyter and IPython. A cell that starts with <code>%%ida</code> runs inside IDA. Every other cell runs in the notebook kernel as usual.</p>
+<p>This walkthrough opens two small programs and inspects each one from the same notebook. They are <code>adder</code> and <code>scaler</code>, the ELF files from <code>tests/fixtures</code>, copied next to the notebook. Neither is executed.</p>
+</div>
+<div class="legend"><span>Each cell is marked with where it runs</span><span class="where kernel">kernel</span><span class="where db0">IDA · adder</span><span class="where db1">IDA · scaler</span></div>
+<div class="prose"><h2>Open a database</h2>
+<p><code>open_db</code> starts IDA on the file, waits for autoanalysis and registers <code>%%ida</code>. It runs in the kernel and returns an ida-nexus handle.</p>
+</div>
+<section class="cell kernel"><header><span class="where">kernel</span></header><pre class="source"><span class="kn">from</span><span class="w"> </span><span class="nn">ida_magic</span><span class="w"> </span><span class="kn">import</span> <span class="n">open_db</span>
+
+<span class="n">adder</span> <span class="o">=</span> <span class="n">open_db</span><span class="p">(</span><span class="s1">'adder'</span><span class="p">)</span></pre></section>
+<div class="prose"><h2>Run a cell in IDA</h2>
+<p>With one database open, <code>%%ida</code> needs no selector. The cell can use IDAPython and the IDA Domain <code>db</code> object. The value of its last expression comes back to the notebook as JSON.</p>
+</div>
+<section class="cell db0"><header><span class="where">IDA · adder</span></header><pre class="source"><span class="magic">%%ida</span>
+<span class="n">names</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">functions</span><span class="o">.</span><span class="n">get_name</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">db</span><span class="o">.</span><span class="n">functions</span><span class="o">.</span><span class="n">get_all</span><span class="p">())</span>
+<span class="n">names</span></pre><pre class="output">[&#x27;_start&#x27;, &#x27;fixture_add&#x27;, &#x27;fixture_increment&#x27;]</pre></section>
+<div class="prose"><p>IDA keeps variables between cells on the same database. This cell reuses <code>names</code> and defines a helper for later.</p>
+</div>
+<section class="cell db0"><header><span class="where">IDA · adder</span></header><pre class="source"><span class="magic">%%ida</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">show</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">function</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">functions</span><span class="o">.</span><span class="n">get_by_name</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">functions</span><span class="o">.</span><span class="n">get_pseudocode</span><span class="p">(</span><span class="n">function</span><span class="p">)</span><span class="o">.</span><span class="n">to_text</span><span class="p">()))</span>
+
+<span class="k">assert</span> <span class="s1">'fixture_add'</span> <span class="ow">in</span> <span class="n">names</span>
+<span class="n">show</span><span class="p">(</span><span class="s1">'fixture_add'</span><span class="p">)</span></pre><pre class="output"><span class="kr">__int64</span><span class="w"> </span><span class="kr">__fastcall</span><span class="w"> </span><span class="n">fixture_add</span><span class="p">(</span><span class="kr">__int64</span><span class="w"> </span><span class="n">a1</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">a2</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">a2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="n">fixture_increment</span><span class="p">();</span>
+<span class="p">}</span></pre></section>
+<div class="prose"><h2>Open a second database</h2>
+<p>From now on a bare <code>%%ida</code> would be ambiguous and fail before running any code. Name the database after the magic, by binary name, IDB name or path.</p>
+</div>
+<section class="cell kernel"><header><span class="where">kernel</span></header><pre class="source"><span class="n">scaler</span> <span class="o">=</span> <span class="n">open_db</span><span class="p">(</span><span class="s1">'scaler'</span><span class="p">)</span></pre></section>
+<section class="cell db1"><header><span class="where">IDA · scaler</span></header><pre class="source"><span class="magic">%%ida scaler</span>
+<span class="n">scale</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">functions</span><span class="o">.</span><span class="n">get_by_name</span><span class="p">(</span><span class="s1">'fixture_scale'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">functions</span><span class="o">.</span><span class="n">get_pseudocode</span><span class="p">(</span><span class="n">scale</span><span class="p">)</span><span class="o">.</span><span class="n">to_text</span><span class="p">()))</span></pre><pre class="output"><span class="kr">__int64</span><span class="w"> </span><span class="kr">__fastcall</span><span class="w"> </span><span class="n">fixture_scale</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a1</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">a2</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="c1">// edx</span>
+
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="w"> </span><span class="n">a2</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">)</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">a2</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="w"> </span><span class="p">)</span>
+<span class="w">    </span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="p">)(</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">a1</span><span class="p">);</span>
+<span class="p">}</span></pre></section>
+<div class="prose"><h2>Each database has its own namespace</h2>
+<p><code>names</code> and <code>show</code> live in the <code>adder</code> session. The <code>scaler</code> session has only what its own cells defined.</p>
+</div>
+<section class="cell db1"><header><span class="where">IDA · scaler</span></header><pre class="source"><span class="magic">%%ida scaler</span>
+<span class="nb">sorted</span><span class="p">(</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'names'</span><span class="p">,</span> <span class="s1">'show'</span><span class="p">,</span> <span class="s1">'scale'</span><span class="p">)</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">globals</span><span class="p">())</span></pre><pre class="output">[&#x27;scale&#x27;]</pre></section>
+<section class="cell db0"><header><span class="where">IDA · adder</span></header><pre class="source"><span class="magic">%%ida adder</span>
+<span class="n">show</span><span class="p">(</span><span class="s1">'fixture_increment'</span><span class="p">)</span>
+<span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">)</span></pre><pre class="output"><span class="kr">__int64</span><span class="w"> </span><span class="kr">__fastcall</span><span class="w"> </span><span class="n">fixture_increment</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a1</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="p">)(</span><span class="n">a1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="p">}</span></pre><pre class="output">3</pre></section>
+<div class="prose"><h2>Close the sessions</h2>
+<p><code>close_all</code> releases every database this kernel opened. <code>%unload_ext ida_magic</code> does the same and removes the magic.</p>
+</div>
+<section class="cell kernel"><header><span class="where">kernel</span></header><pre class="source"><span class="kn">from</span><span class="w"> </span><span class="nn">ida_magic</span><span class="w"> </span><span class="kn">import</span> <span class="n">close_all</span>
+
+<span class="n">close_all</span><span class="p">()</span>
+<span class="n">adder</span><span class="o">.</span><span class="n">connected</span><span class="p">,</span> <span class="n">scaler</span><span class="o">.</span><span class="n">connected</span></pre><pre class="output">(False, False)</pre></section>
+</main>
+</body>
+</html>
