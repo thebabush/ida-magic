@@ -1,0 +1,32 @@
+# Install once per clone: uv run pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format --check
+        language: system
+        types: [python]
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check
+        language: system
+        types: [python]
+      - id: ty
+        name: ty check
+        entry: uv run ty check
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: ast-grep
+        name: ast-grep scan
+        entry: uv run ast-grep scan
+        language: system
+        pass_filenames: false
+        types_or: [python, yaml]
+      - id: ast-grep-test
+        name: ast-grep test
+        entry: uv run ast-grep test --skip-snapshot-tests
+        language: system
+        pass_filenames: false
+        files: ^(\.ast-grep/|sgconfig\.yml$)

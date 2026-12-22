@@ -1,19 +1,52 @@
 name: check
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  check:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
-      - run: uv run ruff format --check
-      - run: uv run ruff check
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
       - run: uv run ty check
+      - run: uv run ast-grep scan
+      - run: uv run ast-grep test --skip-snapshot-tests
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      # Tests marked `ida` need a licensed IDA installation and are deselected by default.
       - run: uv run pytest
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
       - run: uv build
+      - run: uvx twine check --strict dist/*
+      # Import the built wheel outside the source tree.
+      - run: uv run --isolated --no-project --with "$GITHUB_WORKSPACE"/dist/*.whl python -c "import ida_magic; print(ida_magic.__all__)"
+        working-directory: ${{ runner.temp }}

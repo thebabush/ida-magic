@@ -1,0 +1,10 @@
+id: no-blanket-ty-ignore
+language: python
+severity: error
+message: 'Name the diagnostic: `# ty: ignore[rule-name]`, with a comment saying why it is safe.'
+note: "Ruff's PGH003 catches blanket `# type: ignore` but not `# ty: ignore`."
+rule:
+  kind: comment
+  regex: 'ty:\s*ignore'
+  not:
+    regex: 'ty:\s*ignore\['

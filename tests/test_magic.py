@@ -102,9 +102,7 @@ def test_discovery_attaches_to_the_exact_instance_once(
     second_handle.close.assert_called_once()
 
 
-def test_ambiguous_names_need_a_path(
-    shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_ambiguous_names_need_a_path(shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch) -> None:
     instances = [_instance('/a/dup'), _instance('/b/dup')]
     handles = [_handle(item) for item in instances]
     monkeypatch.setattr(DatabaseHandle, 'open', Mock(side_effect=handles))
@@ -123,9 +121,7 @@ def test_ambiguous_names_need_a_path(
     handles[0].execute_python.assert_called_once_with('z', persist_globals=True)
 
 
-def test_empty_or_unavailable_registry(
-    shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_empty_or_unavailable_registry(shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch) -> None:
     shell.run_line_magic('load_ext', 'ida_magic')
     with pytest.raises(TargetError, match='open_db'):
         shell.run_cell_magic('ida', '', '1')
@@ -155,9 +151,7 @@ def test_ida_error_includes_its_streams_and_traceback(
         shell.run_cell_magic('ida', '', 'x')
 
 
-def test_failed_analysis_releases_handle(
-    shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_failed_analysis_releases_handle(shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch) -> None:
     handle = _handle(_instance('/a/sample'))
     handle.wait_autoanalysis.return_value = {'complete': False, 'status': 'cancelled'}
     monkeypatch.setattr(DatabaseHandle, 'open', Mock(return_value=handle))
@@ -167,7 +161,7 @@ def test_failed_analysis_releases_handle(
     handle.wait_autoanalysis.side_effect = RemoteError('offline', 'gone', 500)
     with pytest.raises(RemoteError):
         open_db('/a/sample')
-    assert handle.close.call_count == 2  # noqa: PLR2004 -- one release per failed open
+    assert handle.close.call_count == 2  # one release per failed open
     with pytest.raises(TargetError):
         shell.run_cell_magic('ida', '', 'x')
 
@@ -188,9 +182,7 @@ def test_other_extensions_keep_their_magic(shell: InteractiveShell) -> None:
     assert shell.find_cell_magic('ida') is other
 
 
-def test_selector_keeps_literal_braces(
-    shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_selector_keeps_literal_braces(shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch) -> None:
     literal = _handle(_instance('/a/{sample}'))
     expanded = _handle(_instance('/a/other'))
     monkeypatch.setattr(DatabaseHandle, 'open', Mock(side_effect=[literal, expanded]))

@@ -1,0 +1,3 @@
+# nonna scope (see https://github.com/thebabush/nonna). Dependencies stay out unless `--deps`
+# is passed. Exclude build output and the Python virtual environment.
+exclude = .venv/, dist/

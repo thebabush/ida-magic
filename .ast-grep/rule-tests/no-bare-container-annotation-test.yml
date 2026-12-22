@@ -1,0 +1,14 @@
+id: no-bare-container-annotation
+valid:
+  - "def f(x: dict[str, int]) -> list[str]: ..."
+  - "x: tuple[int, ...] = ()"
+  - "y = dict(a=1)"
+  - "def f(x: type[int]) -> None: ..."
+  - "def f(x: dict[str, list[int]] | None) -> None: ..."
+  - "def f(x: foo.list) -> None: ..."
+invalid:
+  - "def f(x: dict) -> None: ..."
+  - "def f() -> list: ..."
+  - "x: tuple = ()"
+  - "def f(x: int | set) -> None: ..."
+  - "def f(x: dict[str, list]) -> None: ..."

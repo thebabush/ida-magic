@@ -1,11 +1,13 @@
 .venv/
 __pycache__/
+*.py[oc]
 .pytest_cache/
 .ruff_cache/
 .ipynb_checkpoints/
 *.egg-info/
 dist/
 build/
+wheels/
 *.i64
 *.idb
 *.id[012]

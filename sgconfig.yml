@@ -1,0 +1,10 @@
+# ast-grep structural lints for project invariants that ruff and ty cannot express (e.g. "only
+# module X may call Y"). Not style rules: ruff owns style. Each rule should name the module that
+# owns the sanctioned code. Add rules under .ast-grep/rules, tests under .ast-grep/rule-tests.
+#
+# A justified exception is suppressed in place: a comment explaining why the site is the
+# sanctioned one, then `# ast-grep-ignore: <rule-id>` on the line directly above the match.
+ruleDirs:
+  - .ast-grep/rules
+testConfigs:
+  - testDir: .ast-grep/rule-tests

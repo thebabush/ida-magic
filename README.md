@@ -115,12 +115,26 @@ Other clients keep their own connections.
 
 ```sh
 uv sync --locked
-uv run ruff format --check
-uv run ruff check
+uv run pre-commit install
+uv run ruff format --check .
+uv run ruff check .
 uv run ty check
+uv run ast-grep scan
+uv run ast-grep test --skip-snapshot-tests
 uv run pytest
 uv run pytest -m ida
 ```
 
-Only the last command requires IDA. It starts a Jupyter kernel and opens two
-temporary copies of a local executable in separate workers.
+Only the last command requires IDA. It starts a Jupyter kernel and opens the two
+small ELF programs from `tests/fixtures` in separate workers. Neither is executed.
+Rebuild them from their C sources with `tests/fixtures/build.sh`.
+
+## Release
+
+Set the version with `uv version <new>`, commit, then publish a GitHub release
+tagged `v<new>`. The release workflow builds the package and uploads it to PyPI
+through a trusted publisher bound to the `pypi` environment.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

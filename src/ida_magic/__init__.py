@@ -36,9 +36,7 @@ class IdaExecutionError(RuntimeError):
     """Python failed in IDA. The message includes the remote traceback when available."""
 
 
-def open_db(
-    path: str | os.PathLike[str], *, options: DatabaseOpenOptions | None = None
-) -> DatabaseHandle:
+def open_db(path: str | os.PathLike[str], *, options: DatabaseOpenOptions | None = None) -> DatabaseHandle:
     """Open a binary or IDB, wait for analysis and register %%ida in the current shell.
 
     Pass ida-nexus options to choose the processor or IDB location. Opening the
@@ -98,9 +96,7 @@ def _handle_for(target: str) -> DatabaseHandle:
     if not instances:
         msg = "No open IDA databases. Call open_db('path/to/binary') first."
         raise TargetError(msg)
-    matches = [
-        (item, state) for item, state in instances.values() if not target or _matches(item, target)
-    ]
+    matches = [(item, state) for item, state in instances.values() if not target or _matches(item, target)]
     if len(matches) != 1:
         selector = f'%%ida {target}' if target else '%%ida'
         reason = 'is ambiguous' if matches else 'matches no database'

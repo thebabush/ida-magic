@@ -1,0 +1,15 @@
+id: no-bare-container-annotation
+language: python
+severity: error
+message: 'Parameterize the container type, e.g. `dict[str, int]`, not `dict`.'
+note: "Neither ruff nor ty flags an unparameterized builtin generic in an annotation."
+rule:
+  kind: identifier
+  regex: '^(dict|list|set|frozenset|tuple|type)$'
+  inside:
+    kind: type
+    stopBy: end
+  not:
+    any:
+      - precedes: { kind: type_parameter }
+      - inside: { kind: attribute }
